@@ -1,0 +1,10 @@
+# Pythonのキャッシュ
+__pycache__/
+*.pyc
+
+# 環境変数
+.env
+
+# その他
+.DS_Store
+Desktop.ini
