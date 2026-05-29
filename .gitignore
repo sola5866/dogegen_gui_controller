@@ -8,3 +8,7 @@ __pycache__/
 # その他
 .DS_Store
 Desktop.ini
+
+# 構文チェック用のファイル
+check_syntax.ps1
+check_syntax.cmd

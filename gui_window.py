@@ -1,18 +1,23 @@
+from __future__ import annotations
+
 import tkinter as tk
 from tkinter import ttk
+from typing import Callable, Optional
+
+ColorCommitCallback = Callable[[str, int, int, int], None]
+CopyCallback = Callable[[int, int, int], None]
 
 
 class DogegenGui(tk.Tk):
-    def __init__(self, initial_mode, initial_rgb):
+    def __init__(self, initial_mode: str, initial_rgb: dict[str, int]):
         super().__init__()
         self.title("dogegen コントローラー")
         self.geometry("450x350")
-        self.on_color_commit_callback = None
-        self.on_close_callback = None
+        self.on_color_commit_callback: Optional[ColorCommitCallback] = None
+        self.on_close_callback: Optional[Callable[[], None]] = None
+        self.on_copy_callback: Optional[CopyCallback] = None
         self._create_widgets()
-        self.set_values(
-            initial_mode, initial_rgb["r"], initial_rgb["g"], initial_rgb["b"])
-        self.on_copy_callback = None
+        self.set_values(initial_mode, initial_rgb["r"], initial_rgb["g"], initial_rgb["b"])
         self.bind("<Control-c>", lambda e: self._on_copy())  # Ctrl+Cでコピー
 
     def _create_widgets(self):
@@ -33,7 +38,6 @@ class DogegenGui(tk.Tk):
             frame_sliders, 2, "Blue", "blue")
         self.protocol("WM_DELETE_WINDOW",
                       lambda: self.on_close_callback and self.on_close_callback())
-        # コピーボタン
         btn_copy = ttk.Button(self, text="値をコピー (Ctrl+C)",
                               command=self._on_copy)
         btn_copy.pack(pady=10)
@@ -89,20 +93,17 @@ class DogegenGui(tk.Tk):
         self.after(10, self._on_commit)
 
     def _on_mousewheel(self, e, w, is_s):
-        step = 1 if "10" in self.mode_var.get() else 1
+        step = 1
         delta = (e.delta // 120) if e.delta != 0 else (1 if e.num == 4 else -1)
 
-        # どのスライダー/エントリーを操作しているか特定する
-        # (wがスライダーならスライダー自体、エントリーなら対応するスライダーを取得)
         target_slider = w if is_s else self._get_slider_by_entry(w)
+        if target_slider is None:
+            return "break"
 
-        # 現在値の取得
         current_val = float(w.get())
-        new_val = max(0, min(current_val + (delta * step),
-                      float(self.r_slider['to'])))
+        new_val = max(0, min(current_val + (delta * step), float(self.r_slider["to"])))
 
-        # スライダーと入力欄の両方を更新
-        target_slider.set(new_val)  # type: ignore
+        target_slider.set(new_val)
         self._sync_entry(new_val, self._get_entry(target_slider))
 
         self._on_commit()
@@ -110,13 +111,11 @@ class DogegenGui(tk.Tk):
 
     def _on_copy(self):
         if self.on_copy_callback:
-            # 現在入力されている値をControllerへ渡す
             try:
-                r, g, b = int(self.r_entry.get()), int(
-                    self.g_entry.get()), int(self.b_entry.get())
+                r, g, b = int(self.r_entry.get()), int(self.g_entry.get()), int(self.b_entry.get())
                 self.on_copy_callback(r, g, b)
-            except:
-                pass
+            except ValueError:
+                return
 
     def _get_slider_by_entry(self, entry):
         """エントリーに対応するスライダーを返す補助メソッド"""
@@ -127,7 +126,6 @@ class DogegenGui(tk.Tk):
     def _on_commit(self, e=None):
         if self.on_color_commit_callback:
             try:
-                self.on_color_commit_callback(self.mode_var.get(), int(
-                    self.r_entry.get()), int(self.g_entry.get()), int(self.b_entry.get()))
-            except:
-                pass
+                self.on_color_commit_callback(self.mode_var.get(), int(self.r_entry.get()), int(self.g_entry.get()), int(self.b_entry.get()))
+            except ValueError:
+                return
